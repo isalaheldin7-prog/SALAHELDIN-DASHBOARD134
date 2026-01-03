@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Journal Pro</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --bg: #080a10;
+  --card: #121620;
+  --accent: #22d3ee;
+  --green: #16a34a;
+  --red: #dc2626;
+  --blue: #2563eb;
+  --orange: #f97316;
+  --text: #f5f5f5;
+}
+
+body {margin:0; font-family:sans-serif; background:var(--bg); color:var(--text);}
+header {display:flex; align-items:center; padding:10px; background:var(--card);}
+.sidebar {width:250px; background:var(--card); position:fixed; top:0; bottom:0; left:-250px; transition:0.3s; overflow-y:auto;}
+.sidebar.active {left:0;}
+.sidebar a {display:block; padding:10px; color:var(--text); text-decoration:none;}
+.main {margin-left:0; transition:0.3s; padding:20px;}
+.main.active {margin-left:250px;}
+button {background:var(--accent); color:#000; border:none; padding:5px 10px; cursor:pointer; margin:2px;}
+table {width:100%; border-collapse: collapse;}
+th, td {padding:5px; border:1px solid #333; text-align:center;}
+.green {color:var(--green);}
+.red {color:var(--red);}
+.blue {color:var(--blue);}
+.orange {color:var(--orange);}
+.card {background:var(--card); padding:10px; margin:10px 0; border-radius:5px;}
+.calendar-grid {display:grid; grid-template-columns:repeat(7,1fr); gap:2px;}
+.day {padding:10px; text-align:center; cursor:pointer;}
+</style>
+</head>
+<body>
+
+<header>
+  <button id="sidebarToggle">☰</button>
+  <h2 style="margin-right:10px;">Trading Journal Pro</h2>
+</header>
+
+<div class="sidebar" id="sidebar">
+  <a href="#" data-section="dashboard">Dashboard</a>
+  <a href="#" data-section="addTrade">Add Trade</a>
+  <a href="#" data-section="tradeLog">History / Trade Log</a>
+  <a href="#" data-section="calendar">Calendar</a>
+  <a href="#" data-section="chart">Chart</a>
+  <a href="#" data-section="settings">Settings</a>
+  <a href="#" data-section="news">News / Investing</a>
+</div>
+
+<div class="main" id="main">
+
+<!-- Dashboard -->
+<div id="dashboard" class="section">
+  <h3>Dashboard</h3>
+  <div class="card">Capital: <span id="capital">10000</span></div>
+  <div class="card">Current Balance: <span id="currentBalance">10000</span></div>
+  <div class="card">DD Remaining: <span id="ddRemaining">500</span></div>
+  <div class="card">MD Remaining: <span id="mdRemaining">2000</span></div>
+  <div class="card">Target Remaining: <span id="targetRemaining">1500</span></div>
+  <div class="card">Largest Win: <span id="largestWin">0</span></div>
+  <div class="card">Largest Loss: <span id="largestLoss">0</span></div>
+  <div class="card">Most Strategy: <span id="mostStrategy">---</span></div>
+  <div class="card">Most Session: <span id="mostSession">---</span></div>
+  <div class="card">Account %: <span id="accountPercent">100%</span></div>
+  <h4>Top News</h4>
+  <div id="newsCards"></div>
+</div>
+
+<!-- Add Trade -->
+<div id="addTrade" class="section" style="display:none;">
+  <h3>Add Trade</h3>
+  <form id="tradeForm">
+    التاريخ: <input type="date" id="tradeDate"><br>
+    الأصل/الزوج: <input type="text" id="symbol"><br>
+    نوع الصفقة: 
+    <select id="type"><option>Buy</option><option>Sell</option></select><br>
+    حجم اللوت: <input type="number" id="lot"><br>
+    سعر الدخول: <input type="number" id="entry"><br>
+    سعر الخروج: <input type="number" id="exit"><br>
+    P/L يدوي: <input type="number" id="manualPL"><br>
+    حالة الإغلاق: 
+    <select id="status"><option>SL</option><option>TP</option><option>BE</option></select><br>
+    الرابط: <input type="url" id="link"><br>
+    الاستراتيجية: <input type="text" id="strategy"><br>
+    الجلسة: 
+    <select id="session"><option>Asia</option><option>London</option><option>NY</option></select><br>
+    مدة الصفقة: <input type="text" id="duration"><br>
+    الحالة النفسية: <input type="text" id="mood"><br>
+    الملاحظات: <textarea id="notes"></textarea><br>
+    <button type="submit">Add Trade</button>
+  </form>
+</div>
+
+<!-- Trade Log -->
+<div id="tradeLog" class="section" style="display:none;">
+  <h3>Trade Log</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>التاريخ</th><th>الأصل/الزوج</th><th>نوع</th><th>الدخول</th><th>الخروج</th><th>P/L</th><th>الرابط</th>
+        <th>الاستراتيجية</th><th>الجلسة</th><th>مدة</th><th>الحالة النفسية</th><th>ملاحظات</th><th>حذف</th>
+      </tr>
+    </thead>
+    <tbody id="tradeTable"></tbody>
+  </table>
+</div>
+
+<!-- Calendar -->
+<div id="calendar" class="section" style="display:none;">
+  <h3>Calendar</h3>
+  <div class="calendar-grid" id="calendarGrid"></div>
+</div>
+
+<!-- Chart -->
+<div id="chart" class="section" style="display:none;">
+  <h3>Equity Chart</h3>
+  <canvas id="equityChart"></canvas>
+</div>
+
+<!-- Settings -->
+<div id="settings" class="section" style="display:none;">
+  <h3>Settings</h3>
+  رأس المال: <input type="number" id="settingCapital" value="10000"><br>
+  DD: <input type="number" id="settingDD" value="500"><br>
+  MD: <input type="number" id="settingMD" value="2000"><br>
+  Target: <input type="number" id="settingTarget" value="1500"><br>
+  Payout: <input type="number" id="settingPayout" value="1000"><br>
+  <button id="updateSettings">Update Settings</button>
+</div>
+
+<!-- News -->
+<div id="news" class="section" style="display:none;">
+  <h3>Market News</h3>
+  <div id="newsTable"></div>
+</div>
+
+</div>
+
+<script>
+// Sidebar toggle
+const sidebar = document.getElementById('sidebar');
+const main = document.getElementById('main');
+document.getElementById('sidebarToggle').onclick = () => {
+  sidebar.classList.toggle('active');
+  main.classList.toggle('active');
+}
+
+// Section switch
+document.querySelectorAll('.sidebar a').forEach(link => {
+  link.onclick = () => {
+    document.querySelectorAll('.section').forEach(s=>s.style.display='none');
+    document.getElementById(link.dataset.section).style.display='block';
+    sidebar.classList.remove('active');
+    main.classList.remove('active');
+  }
+});
+
+// Trade management
+let trades = [];
+const tradeForm = document.getElementById('tradeForm');
+const tradeTable = document.getElementById('tradeTable');
+
+tradeForm.onsubmit = e => {
+  e.preventDefault();
+  let trade = {
+    date: document.getElementById('tradeDate').value,
+    symbol: document.getElementById('symbol').value,
+    type: document.getElementById('type').value,
+    entry: parseFloat(document.getElementById('entry').value),
+    exit: parseFloat(document.getElementById('exit').value),
+    manualPL: parseFloat(document.getElementById('manualPL').value) || null,
+    status: document.getElementById('status').value,
+    link: document.getElementById('link').value,
+    strategy: document.getElementById('strategy').value,
+    session: document.getElementById('session').value,
+    duration: document.getElementById('duration').value,
+    mood: document.getElementById('mood').value,
+    notes: document.getElementById('notes').value
+  };
+  // P/L calculation
+  if(trade.manualPL!==null) trade.PL = trade.manualPL;
+  else {
+    let pl = (trade.exit - trade.entry) * (trade.type=='Buy'?1:-1);
+    if(trade.status=='SL') pl = -Math.abs(pl);
+    if(trade.status=='TP') pl = Math.abs(pl);
+    if(trade.status=='BE') pl = 0;
+    trade.PL = pl;
+  }
+  trades.push(trade);
+  renderTradeTable(trades);
+  renderCalendar();
+  tradeForm.reset();
+}
+
+function renderTradeTable(list){
+  tradeTable.innerHTML = '';
+  list.forEach((t,i)=>{
+    let row = document.createElement('tr');
+    row.innerHTML = `<td>${t.date}</td><td>${t.symbol}</td><td>${t.type}</td><td>${t.entry}</td><td>${t.exit}</td><td>${t.PL}</td><td><a href="${t.link}" target="_blank">View</a></td><td>${t.strategy}</td><td>${t.session}</td><td>${t.duration}</td><td>${t.mood}</td><td>${t.notes}</td><td><button onclick="deleteTrade(${i})">X</button></td>`;
+    row.querySelector('td:nth-child(6)').className = t.PL>0?'green':t.PL<0?'red':'blue';
+    tradeTable.appendChild(row);
+  })
+}
+
+function deleteTrade(i){ trades.splice(i,1); renderTradeTable(trades); renderCalendar(); }
+
+// Calendar
+const calendarGrid = document.getElementById('calendarGrid');
+function renderCalendar(){
+  calendarGrid.innerHTML='';
+  const days = 30;
+  for(let d=1; d<=days; d++){
+    let day = document.createElement('div');
+    day.className='day';
+    let dayTrades = trades.filter(t=>new Date(t.date).getDate()===d);
+    if(dayTrades.length>0){
+      let sum = dayTrades.reduce((a,b)=>a+b.PL,0);
+      day.innerText=d+'\n'+sum;
+      day.classList.add(sum>0?'green':sum<0?'red':'blue');
+    } else day.innerText=d+'\nNO TRADE';
+    day.onclick=()=>{document.querySelector('[data-section="tradeLog"]').click(); renderTradeTable(dayTrades);}
+    calendarGrid.appendChild(day);
+  }
+}
+renderCalendar();
+
+// Chart
+const ctx = document.getElementById('equityChart').getContext('2d');
+let chart = new Chart(ctx, {type:'line', data:{labels:[], datasets:[{label:'Equity', data:[], borderColor:'#22d3ee', tension:0.2}]}, options:{}});
+function updateChart(){
+  chart.data.labels = trades.map(t=>t.date);
+  chart.data.datasets[0].data = trades.map(t=>t.PL);
+  chart.update();
+}
+
+// Dummy News
+const newsCards = document.getElementById('newsCards');
+const newsData = [
+  {time:'09:00', currency:'USD', titleAR:'ارتفاع الدولار', titleEN:'USD rises', impact:'High', link:'#'},
+  {time:'10:00', currency:'EUR', titleAR:'انخفاض اليورو', titleEN:'EUR falls', impact:'Medium', link:'#'},
+];
+function renderNews(){
+  newsCards.innerHTML='';
+  newsData.forEach(n=>{
+    let div = document.createElement('div');
+    div.className='card';
+    div.innerHTML=`<b>${n.titleAR}</b><br>${n.titleEN}<br>${n.currency} - ${n.time} - <span class="${n.impact=='High'?'red':n.impact=='Medium'?'orange':'green'}">${n.impact}</span>`;
+    newsCards.appendChild(div);
+  })
+}
+renderNews();
+</script>
+
+</body>
+</html>
